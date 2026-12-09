@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Лабораторная №5 — Введение в Vue</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #f5f5f5;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    button {
+      padding: 10px 15px;
+      border: none;
+      background: #ddd;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button.active {
+      background: #42b883;
+      color: white;
+    }
+    .task {
+      background: white;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    input, button {
+      margin-top: 8px;
+      padding: 6px;
+    }
+    ul {
+      padding-left: 20px;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <h1>Лабораторная №5 — Введение в Vue</h1>
+
+  <div class="tabs">
+    <button
+            v-for="(tab, i) in tabs"
+            :key="i"
+            :class="{ active: currentTab === i }"
+            @click="currentTab = i"
+    >
+      Задание {{ i + 1 }}
+    </button>
+  </div>
+
+  <div class="task">
+    <component :is="tabs[currentTab]"></component>
+  </div>
+</div>
+
+<script>
+
+  const { createApp, ref, computed, watch, onMounted, onUnmounted, defineComponent } = Vue
+
+  const Task1 = defineComponent({
+    data: () => ({ name: 'Михаил' }),
+    template: '<h2>Приветствие</h2><label>Имя <input v-model.trim="name"></label><p>Привет, {{ name || "гость" }}!</p>'
+  })
+
+  const Task2 = defineComponent({
+    setup() {
+      const count = ref(0)
+      return { count }
+    },
+    template: '<h2>Счётчик</h2><p aria-live="polite">{{ count }}</p><button @click="count++">Увеличить</button>'
+  })
+
+  const Task3 = defineComponent({
+    setup() {
+      const visible = ref(false)
+      return { visible }
+    },
+    template: '<h2>Условный рендеринг</h2><button :aria-expanded="visible" @click="visible = !visible">{{ visible ? "Скрыть" : "Показать" }} описание</button><p v-if="visible">Этот текст отображается, когда условие истинно.</p>'
+  })
+
+  const Task4 = defineComponent({
+    data: () => ({
+      tasks: [
+        { id: 'template', title: 'Открыть шаблон' },
+        { id: 'components', title: 'Создать компоненты' },
+        { id: 'deploy', title: 'Опубликовать страницу' }
+      ]
+    }),
+    template: '<h2>Список задач</h2><ol><li v-for="task in tasks" :key="task.id">{{ task.title }}</li></ol>'
+  })
+
+  const Task5 = defineComponent({
+    setup() {
+      const name = ref('')
+      const age = ref('')
+      const people = ref([])
+      let nextId = 1
+      function addPerson() {
+        if (!name.value || !Number.isInteger(age.value) || age.value < 1 || age.value > 120) return
+        people.value.push({ id: nextId++, name: name.value, age: age.value })
+        name.value = ''
+        age.value = ''
+      }
+      return { name, age, people, addPerson }
+    },
+    template: `
+      <h2>Мини-форма</h2>
+      <form @submit.prevent="addPerson">
+        <label>Имя <input v-model.trim="name" required></label>
+        <label>Возраст <input v-model.number="age" type="number" min="1" max="120" required></label>
+        <button>Добавить</button>
+      </form>
+      <ul><li v-for="person in people" :key="person.id">{{ person.name }} — {{ person.age }}</li></ul>
+    `
+  })
+
+  const Task6 = defineComponent({
+    setup() {
+      const number = ref(2)
+      const square = computed(() => number.value === '' ? '—' : number.value ** 2)
+      const cube = computed(() => number.value === '' ? '—' : number.value ** 3)
+      return { number, square, cube }
+    },
+    template: '<h2>Степени числа</h2><label>Число <input v-model.number="number" type="number" step="any"></label><p>Число: {{ number === "" ? "—" : number }}</p><p>Квадрат: {{ square }}</p><p>Куб: {{ cube }}</p>'
+  })
+
+  const Task7 = defineComponent({
+    setup() {
+      const now = ref(new Date())
+      const time = computed(() => now.value.toLocaleTimeString('ru-RU'))
+      const greeting = computed(() => {
+        const hour = now.value.getHours()
+        if (hour < 6) return 'Доброй ночи'
+        if (hour < 12) return 'Доброе утро'
+        if (hour < 18) return 'Добрый день'
+        return 'Добрый вечер'
+      })
+      let timer
+      onMounted(() => { timer = setInterval(() => { now.value = new Date() }, 1000) })
+      onUnmounted(() => clearInterval(timer))
+      watch(time, (value) => console.info('Текущее время:', value))
+      return { time, greeting }
+    },
+    template: '<h2>Часы</h2><p>{{ greeting }}!</p><time>{{ time }}</time>'
+  })
+
+  createApp({
+    setup() {
+      const currentTab = ref(0)
+      const tabs = [Task1, Task2, Task3, Task4, Task5, Task6, Task7]
+      return { currentTab, tabs }
+    }
+  }).mount('#app')
+</script>
+</body>
+</html>
